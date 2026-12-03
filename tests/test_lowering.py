@@ -345,3 +345,153 @@ def test_graph_syntax_errors(ddl, message):
     with pytest.raises(GqlSyntaxError) as err:
         gqlparser.parse_property_graph(ddl)
     assert message in err.value.message
+
+
+# --- INCLUDES ------------------------------------------------------------------------
+
+PLATFORM = """CREATE PROPERTY GRAPH platform.sec.threats
+  VERTEX TABLES (
+    platform.sec.cves KEY (cve_id) LABEL Cve PROPERTIES (cve_id, epss),
+    platform.sec.packages KEY (purl) LABEL Package PROPERTIES (purl)
+  )
+  EDGE TABLES (
+    platform.sec.package_cves AS has_vuln KEY (purl, cve_id)
+      SOURCE KEY (purl) REFERENCES packages (purl)
+      DESTINATION KEY (cve_id) REFERENCES cves (cve_id)
+      LABEL HAS_VULN NO PROPERTIES
+  )"""
+
+ESTATE = """CREATE PROPERTY GRAPH my.estate INCLUDES platform.sec.threats
+  VERTEX TABLES (my.images KEY (id) LABEL Image PROPERTIES (id, name))
+  EDGE TABLES (
+    my.sbom AS contains KEY (image_id, purl)
+      SOURCE KEY (image_id) REFERENCES images (id)
+      DESTINATION KEY (purl) REFERENCES packages (purl)
+      LABEL CONTAINS NO PROPERTIES
+  )"""
+
+
+def estate(ddl=ESTATE, *others):
+    included = [gqlparser.parse_property_graph(o) for o in (others or (PLATFORM,))]
+    return gqlparser.parse_property_graph(ddl, included=included)
+
+
+def test_includes_are_listed_until_their_definitions_are_given():
+    graph = gqlparser.parse_property_graph(ESTATE)
+    assert [[p.value for p in name] for name in graph.includes] == [["platform", "sec", "threats"]]
+    assert [v.name for v in graph.vertex_tables] == ["images"]
+    with pytest.raises(GqlSemanticError) as err:
+        gqlparser.lower(gqlparser.parse("USE estate MATCH (i:Image) RETURN i.name"), graph)
+    assert "includes platform.sec.threats" in err.value.message
+    assert (err.value.line, err.value.column) == (1, 5)
+
+
+def test_included_graph_names_match_as_sql_names_do():
+    assert estate(ESTATE.replace("platform.sec.threats", "Platform.SEC.Threats")).includes == ()
+    with pytest.raises(GqlSemanticError, match="was not supplied"):
+        estate(ESTATE.replace("platform.sec.threats", 'platform.sec."Threats"'))
+    with pytest.raises(GqlSemanticError, match="included twice"):
+        gqlparser.parse_property_graph("CREATE PROPERTY GRAPH g INCLUDES a.b, A.B")
+
+
+def test_included_elements_come_first_and_a_match_crosses_the_boundary():
+    graph = estate()
+    assert graph.includes == ()
+    assert [v.name for v in graph.vertex_tables] == ["cves", "packages", "images"]
+    assert [e.name for e in graph.edge_tables] == ["has_vuln", "contains"]
+    lowered = gqlparser.lower(
+        gqlparser.parse(
+            "USE my.estate MATCH (i:Image)-[:CONTAINS]->(:Package)-[:HAS_VULN]->(c:Cve) "
+            "RETURN i.name, c.cve_id"
+        ),
+        graph,
+    )
+    text = json.dumps(lowered)
+    for table in ("images", "sbom", "packages", "package_cves", "cves"):
+        assert f'"value": "{table}"' in text
+
+
+def test_a_graph_may_include_several_graphs_and_add_nothing():
+    other = PLATFORM.replace("threats", "more").replace("Cve", "X").replace("Package", "Y")
+    other = other.replace("cves KEY", "cves AS x KEY").replace("packages KEY", "packages AS y KEY")
+    other = other.replace("has_vuln", "z").replace("HAS_VULN", "Z")
+    other = other.replace("REFERENCES packages", "REFERENCES y").replace(
+        "REFERENCES cves", "REFERENCES x"
+    )
+    graph = estate(
+        "CREATE PROPERTY GRAPH g INCLUDES platform.sec.threats, platform.sec.more", PLATFORM, other
+    )
+    assert [v.label for v in graph.vertex_tables] == ["Cve", "Package", "X", "Y"]
+
+
+@pytest.mark.parametrize(
+    "ddl, message, position",
+    [
+        (ESTATE.replace("LABEL Image", "LABEL Cve"),
+         "the label `Cve` is in both `platform.sec.threats` and `my.estate`", (2, 18)),
+        (ESTATE.replace("my.images KEY", "my.images AS cves KEY"),
+         "the element table `cves` is in both `platform.sec.threats` and `my.estate`", (2, 18)),
+        (ESTATE.replace("REFERENCES packages", "REFERENCES nope"),
+         "DESTINATION references `nope`", (6, 41)),
+        (ESTATE.replace("threats", "other"),
+         "the included graph `platform.sec.other` was not supplied", (1, 42)),
+        ("CREATE PROPERTY GRAPH g INCLUDES a.b, a.b", "`a.b` is included twice", (1, 39)),
+    ],
+)  # fmt: skip
+def test_includes_that_cannot_be_merged(ddl, message, position):
+    with pytest.raises(GqlSemanticError) as err:
+        estate(ddl)
+    assert message in err.value.message, err.value.message
+    assert (err.value.line, err.value.column) == position
+
+
+def test_two_included_graphs_cannot_share_a_label():
+    twin = PLATFORM.replace("threats", "twin")
+    with pytest.raises(GqlSemanticError) as err:
+        estate(
+            "CREATE PROPERTY GRAPH g INCLUDES platform.sec.threats, platform.sec.twin",
+            PLATFORM,
+            twin,
+        )
+    assert "is in both `platform.sec.threats` and `platform.sec.twin`" in err.value.message
+    assert (err.value.line, err.value.column) == (1, 56)
+
+
+def test_an_included_graph_cannot_itself_include():
+    with pytest.raises(GqlNotSupportedError, match="nested INCLUDES"):
+        estate("CREATE PROPERTY GRAPH g INCLUDES my.estate", ESTATE)
+
+
+def test_a_graph_given_but_not_included_is_refused():
+    with pytest.raises(ValueError, match=r"`g` does not include `platform\.sec\.threats`"):
+        estate("CREATE PROPERTY GRAPH g VERTEX TABLES (t KEY (x) LABEL A PROPERTIES (x))")
+
+
+# --- case --------------------------------------------------------------------------------
+
+
+def test_labels_and_element_names_match_whatever_their_case():
+    ddl = PEOPLE.replace("REFERENCES companies", "REFERENCES COMPANIES")
+    graph = gqlparser.parse_property_graph(ddl)
+    assert graph.edge_tables[0].destination.vertex == "companies"
+    assert normalise(
+        lower("USE g MATCH (p:person)-[:works_at]->(c:COMPANY) RETURN p.name", ddl)
+    ) == normalise(lower("USE g MATCH (p:Person)-[:WORKS_AT]->(c:Company) RETURN p.name"))
+
+
+@pytest.mark.parametrize(
+    "ddl, message, position",
+    [
+        ("CREATE PROPERTY GRAPH g VERTEX TABLES (t KEY (x) LABEL A PROPERTIES (x), T KEY (x) LABEL B PROPERTIES (x))",
+         "two element tables are both named `T`", (1, 40)),
+        ("CREATE PROPERTY GRAPH g VERTEX TABLES (t KEY (x) LABEL Aa PROPERTIES (x), u KEY (x) LABEL aA PROPERTIES (x))",
+         "the label `aA` is on more than one element table", (1, 75)),
+        (ESTATE.replace("LABEL Image", "LABEL CVE"),
+         "the label `CVE` is in both `platform.sec.threats` and `my.estate`", (2, 18)),
+    ],
+)  # fmt: skip
+def test_names_that_differ_only_by_case_collide(ddl, message, position):
+    with pytest.raises(GqlSemanticError) as err:
+        estate(ddl) if "INCLUDES" in ddl else gqlparser.parse_property_graph(ddl)
+    assert message in err.value.message, err.value.message
+    assert (err.value.line, err.value.column) == position

@@ -3,7 +3,25 @@
 Every change to the syntax tree (a node added, renamed or reshaped) is listed
 here, because the tree is public API.
 
-## 0.0.3 (2026-11-24)
+## Unreleased
+
+- `INCLUDES <graph>, ...` in `CREATE PROPERTY GRAPH`, between the graph's name and
+  `VERTEX TABLES` (which is then optional). **Model change:** `PropertyGraph` gains
+  `includes`, the names not merged in yet. `parse_property_graph(text, included=[...])`
+  takes the parsed included graphs and merges their element tables in, ahead of the
+  statement's own. An element name or label in two graphs is a `GqlSemanticError` naming
+  both; an included graph that itself includes is a `GqlNotSupportedError`. `lower`
+  raises `GqlSemanticError` for a graph whose includes were not merged. Included graph
+  names match as SQL names do: case counts only in a double-quoted part.
+
+- Element names and labels match whatever their case: `Cve` and `cve` are one label, an
+  edge's `REFERENCES People` finds the vertex table `people`, and a query's `:person`
+  finds the label `Person`. `EdgeEndpoint.vertex` is now spelled as the vertex table is
+  declared. A graph whose names differ only by case is refused.
+
+## 0.0.4 (2026-11-24)
+
+0.0.3 was tagged but never published: its release failed the format check.
 
 - Bounded quantified edges: `-[e:L]->{m}` and `{m,n}` (`1 <= m <= n <= 16`). **Syntax tree
   change:** new node `Quantifier(minimum, maximum, span)`, and `EdgePattern` gains a

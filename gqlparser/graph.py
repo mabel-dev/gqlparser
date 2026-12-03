@@ -4,11 +4,17 @@ This reads structure only. It cannot check that tables or columns exist (it has
 no catalog), so forms that need a table's schema to complete (`PROPERTIES ALL
 COLUMNS`, a missing `PROPERTIES` or `KEY` clause, foreign-key defaults) are
 refused: use the canonical text an engine's `SHOW CREATE PROPERTY GRAPH` returns.
+
+`INCLUDES <graph>, ...` brings in other graphs' element tables. That text has to
+come from the caller too: parse once to learn `includes`, fetch those
+definitions, then parse again with them as `included`.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+from dataclasses import replace
 
 from gqlparser.errors import GqlNotSupportedError
 from gqlparser.errors import GqlSemanticError
@@ -60,49 +66,134 @@ class PropertyGraph:
     name: tuple[SqlName, ...]
     vertex_tables: tuple[VertexTable, ...]
     edge_tables: tuple[EdgeTable, ...]
+    # graphs named by INCLUDES whose element tables are not merged in yet
+    includes: tuple[tuple[SqlName, ...], ...] = ()
 
 
-def parse_property_graph(text: str) -> PropertyGraph:
-    """Read one `CREATE PROPERTY GRAPH` statement."""
+def parse_property_graph(
+    text: str, included: Iterable[PropertyGraph] | None = None
+) -> PropertyGraph:
+    """Read one `CREATE PROPERTY GRAPH` statement.
+
+    `included` is the parsed definition of every graph its INCLUDES clause names;
+    their element tables are merged in, ahead of the statement's own. Without it,
+    a statement with INCLUDES comes back with those names in `includes`, and
+    `lower` refuses it.
+    """
     reader = _DdlReader(tokenize(text))
     graph = reader.statement()
-    _check(graph, reader.positions)
-    return graph
+    if included is not None:
+        graph = _merge(graph, tuple(included), reader.positions)
+    return _check(graph, reader.positions)
 
 
-def _check(graph: PropertyGraph, positions: dict) -> None:
+def _full_name(name: tuple[SqlName, ...]) -> str:
+    return ".".join(part.value for part in name)
+
+
+def _folded(name: tuple[SqlName, ...]) -> tuple[str, ...]:
+    """What a SQL name matches by: case counts only in a double-quoted part."""
+    return tuple(part.value if part.quoted else part.value.lower() for part in name)
+
+
+def _merge(graph: PropertyGraph, included: tuple[PropertyGraph, ...], positions: dict):
+    """`graph` with the element tables of the graphs its INCLUDES names.
+
+    A name or label may belong to one graph only, so nothing here can shadow
+    anything: every collision is refused, naming both graphs.
+    """
+    supplied: dict[tuple[str, ...], PropertyGraph] = {}
+    for other in included:
+        key = _folded(other.name)
+        if key in supplied:
+            raise ValueError(f"the included graph `{_full_name(other.name)}` was given twice")
+        supplied[key] = other
+
+    vertices: list[VertexTable] = []
+    edges: list[EdgeTable] = []
+    name_owner: dict[str, str] = {}
+    label_owner: dict[str, str] = {}
+
+    def claim(owner: str, elements, at: tuple[int, int]) -> None:
+        for element in elements:
+            for what, value, owners in (
+                ("element table", element.name, name_owner),
+                ("label", element.label, label_owner),
+            ):
+                # a clash inside one graph is `_check`'s to report, at the element
+                first = owners.setdefault(value.lower(), owner)
+                if first != owner:
+                    raise GqlSemanticError(
+                        f"the {what} `{value}` is in both `{first}` and `{owner}`", *at
+                    )
+
+    for index, name in enumerate(graph.includes):
+        at = positions[("INCLUDES", index)]
+        full = _full_name(name)
+        other = supplied.pop(_folded(name), None)
+        if other is None:
+            raise GqlSemanticError(f"the included graph `{full}` was not supplied", *at)
+        if other.includes:
+            raise GqlNotSupportedError(
+                f"`{full}` itself includes other graphs; nested INCLUDES is not supported", *at
+            )
+        claim(full, (*other.vertex_tables, *other.edge_tables), at)
+        vertices.extend(other.vertex_tables)
+        edges.extend(other.edge_tables)
+    if supplied:
+        unnamed = ", ".join(f"`{_full_name(other.name)}`" for other in supplied.values())
+        raise ValueError(f"`{_full_name(graph.name)}` does not include {unnamed}")
+
+    for element in (*graph.vertex_tables, *graph.edge_tables):
+        claim(_full_name(graph.name), (element,), positions[element.name.lower()])
+    return PropertyGraph(
+        graph.name, (*vertices, *graph.vertex_tables), (*edges, *graph.edge_tables)
+    )
+
+
+def _check(graph: PropertyGraph, positions: dict) -> PropertyGraph:
     """Structural consistency: everything that can be checked without a catalog.
 
-    `positions` maps an element name, or (edge name, "SOURCE"/"DESTINATION"), to the
-    (line, column) where it was written, so each error points at the text at fault.
+    `positions` maps an element name (lower-cased), or (edge name, "SOURCE"/"DESTINATION"),
+    to the (line, column) where it was written, so each error points at the text at fault.
+
+    Element names and labels are SQL names, so they match whatever their case. The
+    graph returned spells each edge's endpoint as its vertex table is declared.
     """
+    # shortcut: a double-quoted element name or label folds case too, so "A" and "a"
+    # collide; keep the quoting on the model when someone needs both
     elements = [*graph.vertex_tables, *graph.edge_tables]
     names: set[str] = set()
     labels: set[str] = set()
     for element in elements:
-        if element.name in names:
+        if element.name.lower() in names:
             raise GqlSemanticError(
-                f"two element tables are both named `{element.name}`", *positions[element.name]
+                f"two element tables are both named `{element.name}`",
+                *positions[element.name.lower()],
             )
-        names.add(element.name)
-        if element.label in labels:
+        names.add(element.name.lower())
+        if element.label.lower() in labels:
             raise GqlSemanticError(
                 f"the label `{element.label}` is on more than one element table, "
                 "which is not supported yet",
-                *positions[element.name],
+                *positions[element.name.lower()],
             )
-        labels.add(element.label)
+        labels.add(element.label.lower())
         properties = [p for p, _ in element.properties]
         duplicate = next((p for p in properties if properties.count(p) > 1), None)
         if duplicate is not None:
             raise GqlSemanticError(
                 f"`{element.name}` declares the property `{duplicate}` twice",
-                *positions[element.name],
+                *positions[element.name.lower()],
             )
-    vertices = {v.name for v in graph.vertex_tables}
+    vertices = {v.name.lower(): v.name for v in graph.vertex_tables}
+    edges = []
     for edge in graph.edge_tables:
+        declared = {}
         for end, endpoint in (("SOURCE", edge.source), ("DESTINATION", edge.destination)):
-            if endpoint.vertex not in vertices:
+            # with INCLUDES still to merge, the vertex may be one of theirs
+            declared[end] = vertices.get(endpoint.vertex.lower(), endpoint.vertex)
+            if endpoint.vertex.lower() not in vertices and not graph.includes:
                 raise GqlSemanticError(
                     f"`{edge.name}` {end} references `{endpoint.vertex}`, "
                     "which is not a vertex table of this graph",
@@ -114,6 +205,14 @@ def _check(graph: PropertyGraph, positions: dict) -> None:
                     f"REFERENCES has {len(endpoint.references)}",
                     *positions[(edge.name, end)],
                 )
+        edges.append(
+            replace(
+                edge,
+                source=replace(edge.source, vertex=declared["SOURCE"]),
+                destination=replace(edge.destination, vertex=declared["DESTINATION"]),
+            )
+        )
+    return replace(graph, edge_tables=tuple(edges))
 
 
 def _found(token: Token) -> str:
@@ -216,13 +315,30 @@ class _DdlReader:
             self.expect_word("EXISTS")
         name = self.qualified_name("a graph name")
 
-        self.expect_word("VERTEX")
-        self.expect_word("TABLES")
-        self.expect_punct("(")
-        vertices = [self.element(edge=False)]
-        while self.accept_punct(","):
+        includes: list[tuple[SqlName, ...]] = []
+        if self.accept_word("INCLUDES"):
+            while True:
+                at = self.peek().span
+                included = self.qualified_name("a graph name")
+                if _folded(included) in map(_folded, includes):
+                    raise GqlSemanticError(
+                        f"`{_full_name(included)}` is included twice", at.line, at.column
+                    )
+                self.positions[("INCLUDES", len(includes))] = (at.line, at.column)
+                includes.append(included)
+                if not self.accept_punct(","):
+                    break
+
+        # a graph that includes others may add edges alone, or nothing at all
+        vertices = []
+        if not includes or self.is_word("VERTEX"):
+            self.expect_word("VERTEX")
+            self.expect_word("TABLES")
+            self.expect_punct("(")
             vertices.append(self.element(edge=False))
-        self.expect_punct(")")
+            while self.accept_punct(","):
+                vertices.append(self.element(edge=False))
+            self.expect_punct(")")
 
         edges = []
         if self.accept_word("EDGE"):
@@ -236,7 +352,7 @@ class _DdlReader:
         self.accept_punct(";")
         if self.peek().kind is not TokenKind.END:
             self.syntax(f"expected the end of the statement, found {_found(self.peek())}")
-        return PropertyGraph(name, tuple(vertices), tuple(edges))
+        return PropertyGraph(name, tuple(vertices), tuple(edges), tuple(includes))
 
     def element(self, edge: bool):
         start = self.peek().span
@@ -245,7 +361,7 @@ class _DdlReader:
         if self.accept_word("AS"):
             element_name = self.name("an element name").value
         # the first element of a name keeps its position, so a duplicate points at the original
-        self.positions.setdefault(element_name, (start.line, start.column))
+        self.positions.setdefault(element_name.lower(), (start.line, start.column))
         if not self.is_word("KEY"):
             self.unsupported(
                 f"`{element_name}` has no KEY clause; a default key needs the table's "

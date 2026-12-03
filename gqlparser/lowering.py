@@ -45,6 +45,15 @@ _TIME_FIELDS = {"H": "Hour", "M": "Minute", "S": "Second"}
 
 def lower(query: ast.Query, graph: PropertyGraph) -> dict:
     """Lower `query`, which must `USE` `graph`, to a sqlparser-rs statement dict."""
+    if graph.includes:
+        missing = ", ".join(".".join(part.value for part in name) for name in graph.includes)
+        at = query.graph[0].span if query.graph else query.span
+        raise GqlSemanticError(
+            f"the graph includes {missing}, whose definitions it was not given; pass them "
+            "to parse_property_graph(text, included=...)",
+            at.line,
+            at.column,
+        )
     return {"Query": _Lowering(graph).query(query)}
 
 
@@ -144,7 +153,8 @@ class _From:
 class _Lowering:
     def __init__(self, graph: PropertyGraph):
         self.graph = graph
-        self.by_label = {e.label: e for e in (*graph.vertex_tables, *graph.edge_tables)}
+        # labels are SQL names in the graph's definition, so a query's `:label` matches any case
+        self.by_label = {e.label.lower(): e for e in (*graph.vertex_tables, *graph.edge_tables)}
         self.vertices = {v.name: v for v in graph.vertex_tables}
         self.generated = 0
 
@@ -348,10 +358,11 @@ class _Lowering:
         return None
 
     def labelled(self, label: ast.Identifier, edge: bool):
-        table = self.by_label.get(label.name)
+        table = self.by_label.get(label.name.lower())
         if table is None:
+            labels = [e.label for e in self.by_label.values()]
             raise GqlSemanticError(
-                f"the graph has no label `{label.name}`.{_suggest(label.name, self.by_label)}",
+                f"the graph has no label `{label.name}`.{_suggest(label.name, labels)}",
                 label.span.line,
                 label.span.column,
             )

@@ -1,6 +1,6 @@
 # Lowering GQL to SQL
 
-**Status:** BUILT, 2026-11-23, in 0.0.2; quantified edges (D9) in 0.0.3. The body below is the
+**Status:** BUILT, 2026-11-23, in 0.0.2; quantified edges (D9) in 0.0.4. The body below is the
 proposal as written. Where the build differs from it, the difference is
 recorded here:
 

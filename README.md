@@ -94,6 +94,20 @@ or `KEY` clause, foreign-key defaults) is refused with `GqlNotSupportedError`.
 Use the fully written-out definition an engine's
 `SHOW CREATE PROPERTY GRAPH` returns.
 
+A graph can build on others with `INCLUDES`. The included definitions have to
+come from the caller, so it takes two parses:
+
+```python
+graph = gqlparser.parse_property_graph(text)           # graph.includes names what to fetch
+others = [gqlparser.parse_property_graph(fetch(name)) for name in graph.includes]
+graph = gqlparser.parse_property_graph(text, included=others)
+```
+
+The included element tables are merged in ahead of the graph's own, and its
+edges can reference their vertex tables by element name. An element name or
+label that appears in two of the graphs is refused, and so is an included
+graph that itself has `INCLUDES`.
+
 ### Tokens
 
 Each `Token` has a `kind` (`TokenKind`), a decoded `value` and a `Span`. The
@@ -169,7 +183,7 @@ naming the construct:
 | `MATCH` and `OPTIONAL MATCH`, with comma-separated paths and a `WHERE` | 0.0.1 |
 | node patterns `(v:Label WHERE ...)`; each part optional | 0.0.1 |
 | full edge patterns `-[e:Label WHERE ...]->` and `<-[e:Label WHERE ...]-`; each part optional | 0.0.1 |
-| bounded quantified edges `-[e:Label]->{m}` and `{m,n}`, with `1 <= m <= n <= 16` | 0.0.3 |
+| bounded quantified edges `-[e:Label]->{m}` and `{m,n}`, with `1 <= m <= n <= 16` | 0.0.4 |
 | `RETURN [DISTINCT \| ALL] expr [AS name], ...` | 0.0.1 |
 | `GROUP BY name, ...` | 0.0.1 |
 | `ORDER BY expr [ASC \| ASCENDING \| DESC \| DESCENDING], ...` | 0.0.1 |
