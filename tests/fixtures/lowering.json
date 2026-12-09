@@ -1,4 +1,1948 @@
 {
+ "ELEMENT_ID of a vertex and of an edge: the element name, then its key": {
+  "Query": {
+   "body": {
+    "Select": {
+     "cluster_by": [],
+     "connect_by": [],
+     "distinct": null,
+     "distribute_by": [],
+     "exclude": null,
+     "flavor": "Standard",
+     "from": [
+      {
+       "joins": [
+        {
+         "global": false,
+         "join_operator": {
+          "Inner": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "w"
+               },
+               {
+                "quote_style": null,
+                "value": "person_id"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "p"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Table": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "w"
+            }
+           },
+           "args": null,
+           "index_hints": [],
+           "json_path": null,
+           "name": [
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "db"
+             }
+            },
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "employment"
+             }
+            }
+           ],
+           "partitions": [],
+           "sample": null,
+           "version": null,
+           "with_hints": [],
+           "with_ordinality": false
+          }
+         }
+        },
+        {
+         "global": false,
+         "join_operator": {
+          "Inner": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "w"
+               },
+               {
+                "quote_style": null,
+                "value": "company_id"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "c"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Table": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "c"
+            }
+           },
+           "args": null,
+           "index_hints": [],
+           "json_path": null,
+           "name": [
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "db"
+             }
+            },
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "companies"
+             }
+            }
+           ],
+           "partitions": [],
+           "sample": null,
+           "version": null,
+           "with_hints": [],
+           "with_ordinality": false
+          }
+         }
+        }
+       ],
+       "relation": {
+        "Table": {
+         "alias": {
+          "at": null,
+          "columns": [],
+          "explicit": true,
+          "name": {
+           "quote_style": "\"",
+           "value": "p"
+          }
+         },
+         "args": null,
+         "index_hints": [],
+         "json_path": null,
+         "name": [
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "db"
+           }
+          },
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "people"
+           }
+          }
+         ],
+         "partitions": [],
+         "sample": null,
+         "version": null,
+         "with_hints": [],
+         "with_ordinality": false
+        }
+       }
+      }
+     ],
+     "group_by": {
+      "Expressions": [
+       [],
+       []
+      ]
+     },
+     "having": null,
+     "into": null,
+     "lateral_views": [],
+     "named_window": [],
+     "optimizer_hints": [],
+     "prewhere": null,
+     "projection": [
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "pid"
+        },
+        "expr": {
+         "BinaryOp": {
+          "left": {
+           "Value": {
+            "value": {
+             "SingleQuotedString": "6:people:"
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "p"
+              },
+              {
+               "quote_style": null,
+               "value": "id"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "wid"
+        },
+        "expr": {
+         "BinaryOp": {
+          "left": {
+           "Nested": {
+            "BinaryOp": {
+             "left": {
+              "Nested": {
+               "BinaryOp": {
+                "left": {
+                 "Nested": {
+                  "BinaryOp": {
+                   "left": {
+                    "Nested": {
+                     "BinaryOp": {
+                      "left": {
+                       "Value": {
+                        "value": {
+                         "SingleQuotedString": "10:employment:"
+                        }
+                       }
+                      },
+                      "op": "StringConcat",
+                      "right": {
+                       "Cast": {
+                        "data_type": {
+                         "Varchar": null
+                        },
+                        "expr": {
+                         "Function": {
+                          "args": {
+                           "List": {
+                            "args": [
+                             {
+                              "Unnamed": {
+                               "Expr": {
+                                "Cast": {
+                                 "data_type": {
+                                  "Varchar": null
+                                 },
+                                 "expr": {
+                                  "CompoundIdentifier": [
+                                   {
+                                    "quote_style": "\"",
+                                    "value": "w"
+                                   },
+                                   {
+                                    "quote_style": null,
+                                    "value": "person_id"
+                                   }
+                                  ]
+                                 },
+                                 "format": null,
+                                 "kind": "Cast"
+                                }
+                               }
+                              }
+                             }
+                            ],
+                            "clauses": [],
+                            "duplicate_treatment": null
+                           }
+                          },
+                          "filter": null,
+                          "name": [
+                           {
+                            "Identifier": {
+                             "quote_style": null,
+                             "value": "LENGTH"
+                            }
+                           }
+                          ],
+                          "null_treatment": null,
+                          "over": null,
+                          "parameters": "None",
+                          "uses_odbc_syntax": false,
+                          "within_group": []
+                         }
+                        },
+                        "format": null,
+                        "kind": "Cast"
+                       }
+                      }
+                     }
+                    }
+                   },
+                   "op": "StringConcat",
+                   "right": {
+                    "Value": {
+                     "value": {
+                      "SingleQuotedString": ":"
+                     }
+                    }
+                   }
+                  }
+                 }
+                },
+                "op": "StringConcat",
+                "right": {
+                 "Cast": {
+                  "data_type": {
+                   "Varchar": null
+                  },
+                  "expr": {
+                   "CompoundIdentifier": [
+                    {
+                     "quote_style": "\"",
+                     "value": "w"
+                    },
+                    {
+                     "quote_style": null,
+                     "value": "person_id"
+                    }
+                   ]
+                  },
+                  "format": null,
+                  "kind": "Cast"
+                 }
+                }
+               }
+              }
+             },
+             "op": "StringConcat",
+             "right": {
+              "Value": {
+               "value": {
+                "SingleQuotedString": ":"
+               }
+              }
+             }
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "w"
+              },
+              {
+               "quote_style": null,
+               "value": "company_id"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
+     "qualify": null,
+     "select_modifiers": null,
+     "select_token": {
+      "token": {
+       "Word": {
+        "keyword": "SELECT",
+        "quote_style": null,
+        "value": "SELECT"
+       }
+      }
+     },
+     "selection": null,
+     "sort_by": [],
+     "top": null,
+     "top_before_distinct": false,
+     "value_table_mode": null,
+     "window_before_qualify": false
+    }
+   },
+   "fetch": null,
+   "for_clause": null,
+   "format_clause": null,
+   "limit_clause": null,
+   "locks": [],
+   "order_by": null,
+   "pipe_operators": [],
+   "settings": null,
+   "with": null
+  }
+ },
+ "ELEMENT_ID of an edge over its vertex table, compared in WHERE": {
+  "Query": {
+   "body": {
+    "Select": {
+     "cluster_by": [],
+     "connect_by": [],
+     "distinct": null,
+     "distribute_by": [],
+     "exclude": null,
+     "flavor": "Standard",
+     "from": [
+      {
+       "joins": [
+        {
+         "global": false,
+         "join_operator": {
+          "Inner": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "m"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "p"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Table": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "m"
+            }
+           },
+           "args": null,
+           "index_hints": [],
+           "json_path": null,
+           "name": [
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "db"
+             }
+            },
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "people"
+             }
+            }
+           ],
+           "partitions": [],
+           "sample": null,
+           "version": null,
+           "with_hints": [],
+           "with_ordinality": false
+          }
+         }
+        },
+        {
+         "global": false,
+         "join_operator": {
+          "Inner": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "m"
+               },
+               {
+                "quote_style": null,
+                "value": "manager_id"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "b"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Table": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "b"
+            }
+           },
+           "args": null,
+           "index_hints": [],
+           "json_path": null,
+           "name": [
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "db"
+             }
+            },
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "people"
+             }
+            }
+           ],
+           "partitions": [],
+           "sample": null,
+           "version": null,
+           "with_hints": [],
+           "with_ordinality": false
+          }
+         }
+        }
+       ],
+       "relation": {
+        "Table": {
+         "alias": {
+          "at": null,
+          "columns": [],
+          "explicit": true,
+          "name": {
+           "quote_style": "\"",
+           "value": "p"
+          }
+         },
+         "args": null,
+         "index_hints": [],
+         "json_path": null,
+         "name": [
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "db"
+           }
+          },
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "people"
+           }
+          }
+         ],
+         "partitions": [],
+         "sample": null,
+         "version": null,
+         "with_hints": [],
+         "with_ordinality": false
+        }
+       }
+      }
+     ],
+     "group_by": {
+      "Expressions": [
+       [],
+       []
+      ]
+     },
+     "having": null,
+     "into": null,
+     "lateral_views": [],
+     "named_window": [],
+     "optimizer_hints": [],
+     "prewhere": null,
+     "projection": [
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "mid"
+        },
+        "expr": {
+         "BinaryOp": {
+          "left": {
+           "Value": {
+            "value": {
+             "SingleQuotedString": "7:managed:"
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "m"
+              },
+              {
+               "quote_style": null,
+               "value": "id"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
+     "qualify": null,
+     "select_modifiers": null,
+     "select_token": {
+      "token": {
+       "Word": {
+        "keyword": "SELECT",
+        "quote_style": null,
+        "value": "SELECT"
+       }
+      }
+     },
+     "selection": {
+      "BinaryOp": {
+       "left": {
+        "Nested": {
+         "BinaryOp": {
+          "left": {
+           "Value": {
+            "value": {
+             "SingleQuotedString": "6:people:"
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "p"
+              },
+              {
+               "quote_style": null,
+               "value": "id"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       },
+       "op": "NotEq",
+       "right": {
+        "Nested": {
+         "BinaryOp": {
+          "left": {
+           "Value": {
+            "value": {
+             "SingleQuotedString": "6:people:"
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "b"
+              },
+              {
+               "quote_style": null,
+               "value": "id"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "sort_by": [],
+     "top": null,
+     "top_before_distinct": false,
+     "value_table_mode": null,
+     "window_before_qualify": false
+    }
+   },
+   "fetch": null,
+   "for_clause": null,
+   "format_clause": null,
+   "limit_clause": null,
+   "locks": [],
+   "order_by": null,
+   "pipe_operators": [],
+   "settings": null,
+   "with": null
+  }
+ },
+ "ELEMENT_ID of an element from OPTIONAL MATCH reads its projected key": {
+  "Query": {
+   "body": {
+    "Select": {
+     "cluster_by": [],
+     "connect_by": [],
+     "distinct": null,
+     "distribute_by": [],
+     "exclude": null,
+     "flavor": "Standard",
+     "from": [
+      {
+       "joins": [
+        {
+         "global": false,
+         "join_operator": {
+          "Left": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "$o1"
+               },
+               {
+                "quote_style": "\"",
+                "value": "$c1"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "p"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Derived": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "$o1"
+            }
+           },
+           "lateral": false,
+           "sample": null,
+           "subquery": {
+            "body": {
+             "Select": {
+              "cluster_by": [],
+              "connect_by": [],
+              "distinct": null,
+              "distribute_by": [],
+              "exclude": null,
+              "flavor": "Standard",
+              "from": [
+               {
+                "joins": [
+                 {
+                  "global": false,
+                  "join_operator": {
+                   "Inner": {
+                    "On": {
+                     "BinaryOp": {
+                      "left": {
+                       "CompoundIdentifier": [
+                        {
+                         "quote_style": "\"",
+                         "value": "w"
+                        },
+                        {
+                         "quote_style": null,
+                         "value": "person_id"
+                        }
+                       ]
+                      },
+                      "op": "Eq",
+                      "right": {
+                       "CompoundIdentifier": [
+                        {
+                         "quote_style": "\"",
+                         "value": "p"
+                        },
+                        {
+                         "quote_style": null,
+                         "value": "id"
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "relation": {
+                   "Table": {
+                    "alias": {
+                     "at": null,
+                     "columns": [],
+                     "explicit": true,
+                     "name": {
+                      "quote_style": "\"",
+                      "value": "w"
+                     }
+                    },
+                    "args": null,
+                    "index_hints": [],
+                    "json_path": null,
+                    "name": [
+                     {
+                      "Identifier": {
+                       "quote_style": null,
+                       "value": "db"
+                      }
+                     },
+                     {
+                      "Identifier": {
+                       "quote_style": null,
+                       "value": "employment"
+                      }
+                     }
+                    ],
+                    "partitions": [],
+                    "sample": null,
+                    "version": null,
+                    "with_hints": [],
+                    "with_ordinality": false
+                   }
+                  }
+                 },
+                 {
+                  "global": false,
+                  "join_operator": {
+                   "Inner": {
+                    "On": {
+                     "BinaryOp": {
+                      "left": {
+                       "CompoundIdentifier": [
+                        {
+                         "quote_style": "\"",
+                         "value": "w"
+                        },
+                        {
+                         "quote_style": null,
+                         "value": "company_id"
+                        }
+                       ]
+                      },
+                      "op": "Eq",
+                      "right": {
+                       "CompoundIdentifier": [
+                        {
+                         "quote_style": "\"",
+                         "value": "c"
+                        },
+                        {
+                         "quote_style": null,
+                         "value": "id"
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "relation": {
+                   "Table": {
+                    "alias": {
+                     "at": null,
+                     "columns": [],
+                     "explicit": true,
+                     "name": {
+                      "quote_style": "\"",
+                      "value": "c"
+                     }
+                    },
+                    "args": null,
+                    "index_hints": [],
+                    "json_path": null,
+                    "name": [
+                     {
+                      "Identifier": {
+                       "quote_style": null,
+                       "value": "db"
+                      }
+                     },
+                     {
+                      "Identifier": {
+                       "quote_style": null,
+                       "value": "companies"
+                      }
+                     }
+                    ],
+                    "partitions": [],
+                    "sample": null,
+                    "version": null,
+                    "with_hints": [],
+                    "with_ordinality": false
+                   }
+                  }
+                 }
+                ],
+                "relation": {
+                 "Table": {
+                  "alias": {
+                   "at": null,
+                   "columns": [],
+                   "explicit": true,
+                   "name": {
+                    "quote_style": "\"",
+                    "value": "p"
+                   }
+                  },
+                  "args": null,
+                  "index_hints": [],
+                  "json_path": null,
+                  "name": [
+                   {
+                    "Identifier": {
+                     "quote_style": null,
+                     "value": "db"
+                    }
+                   },
+                   {
+                    "Identifier": {
+                     "quote_style": null,
+                     "value": "people"
+                    }
+                   }
+                  ],
+                  "partitions": [],
+                  "sample": null,
+                  "version": null,
+                  "with_hints": [],
+                  "with_ordinality": false
+                 }
+                }
+               }
+              ],
+              "group_by": {
+               "Expressions": [
+                [],
+                []
+               ]
+              },
+              "having": null,
+              "into": null,
+              "lateral_views": [],
+              "named_window": [],
+              "optimizer_hints": [],
+              "prewhere": null,
+              "projection": [
+               {
+                "ExprWithAlias": {
+                 "alias": {
+                  "quote_style": "\"",
+                  "value": "$c1"
+                 },
+                 "expr": {
+                  "CompoundIdentifier": [
+                   {
+                    "quote_style": "\"",
+                    "value": "p"
+                   },
+                   {
+                    "quote_style": null,
+                    "value": "id"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "ExprWithAlias": {
+                 "alias": {
+                  "quote_style": "\"",
+                  "value": "$c2"
+                 },
+                 "expr": {
+                  "CompoundIdentifier": [
+                   {
+                    "quote_style": "\"",
+                    "value": "w"
+                   },
+                   {
+                    "quote_style": null,
+                    "value": "person_id"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "ExprWithAlias": {
+                 "alias": {
+                  "quote_style": "\"",
+                  "value": "$c3"
+                 },
+                 "expr": {
+                  "CompoundIdentifier": [
+                   {
+                    "quote_style": "\"",
+                    "value": "w"
+                   },
+                   {
+                    "quote_style": null,
+                    "value": "company_id"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "ExprWithAlias": {
+                 "alias": {
+                  "quote_style": "\"",
+                  "value": "$c4"
+                 },
+                 "expr": {
+                  "CompoundIdentifier": [
+                   {
+                    "quote_style": "\"",
+                    "value": "w"
+                   },
+                   {
+                    "quote_style": null,
+                    "value": "since"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "ExprWithAlias": {
+                 "alias": {
+                  "quote_style": "\"",
+                  "value": "$c5"
+                 },
+                 "expr": {
+                  "CompoundIdentifier": [
+                   {
+                    "quote_style": "\"",
+                    "value": "c"
+                   },
+                   {
+                    "quote_style": null,
+                    "value": "id"
+                   }
+                  ]
+                 }
+                }
+               },
+               {
+                "ExprWithAlias": {
+                 "alias": {
+                  "quote_style": "\"",
+                  "value": "$c6"
+                 },
+                 "expr": {
+                  "CompoundIdentifier": [
+                   {
+                    "quote_style": "\"",
+                    "value": "c"
+                   },
+                   {
+                    "quote_style": null,
+                    "value": "legal_name"
+                   }
+                  ]
+                 }
+                }
+               }
+              ],
+              "qualify": null,
+              "select_modifiers": null,
+              "select_token": {
+               "token": {
+                "Word": {
+                 "keyword": "SELECT",
+                 "quote_style": null,
+                 "value": "SELECT"
+                }
+               }
+              },
+              "selection": null,
+              "sort_by": [],
+              "top": null,
+              "top_before_distinct": false,
+              "value_table_mode": null,
+              "window_before_qualify": false
+             }
+            },
+            "fetch": null,
+            "for_clause": null,
+            "format_clause": null,
+            "limit_clause": null,
+            "locks": [],
+            "order_by": null,
+            "pipe_operators": [],
+            "settings": null,
+            "with": null
+           }
+          }
+         }
+        }
+       ],
+       "relation": {
+        "Table": {
+         "alias": {
+          "at": null,
+          "columns": [],
+          "explicit": true,
+          "name": {
+           "quote_style": "\"",
+           "value": "p"
+          }
+         },
+         "args": null,
+         "index_hints": [],
+         "json_path": null,
+         "name": [
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "db"
+           }
+          },
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "people"
+           }
+          }
+         ],
+         "partitions": [],
+         "sample": null,
+         "version": null,
+         "with_hints": [],
+         "with_ordinality": false
+        }
+       }
+      }
+     ],
+     "group_by": {
+      "Expressions": [
+       [],
+       []
+      ]
+     },
+     "having": null,
+     "into": null,
+     "lateral_views": [],
+     "named_window": [],
+     "optimizer_hints": [],
+     "prewhere": null,
+     "projection": [
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "cid"
+        },
+        "expr": {
+         "BinaryOp": {
+          "left": {
+           "Value": {
+            "value": {
+             "SingleQuotedString": "9:companies:"
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "$o1"
+              },
+              {
+               "quote_style": "\"",
+               "value": "$c5"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
+     "qualify": null,
+     "select_modifiers": null,
+     "select_token": {
+      "token": {
+       "Word": {
+        "keyword": "SELECT",
+        "quote_style": null,
+        "value": "SELECT"
+       }
+      }
+     },
+     "selection": null,
+     "sort_by": [],
+     "top": null,
+     "top_before_distinct": false,
+     "value_table_mode": null,
+     "window_before_qualify": false
+    }
+   },
+   "fetch": null,
+   "for_clause": null,
+   "format_clause": null,
+   "limit_clause": null,
+   "locks": [],
+   "order_by": null,
+   "pipe_operators": [],
+   "settings": null,
+   "with": null
+  }
+ },
+ "ELEMENT_ID with a quoted element and key column": {
+  "Query": {
+   "body": {
+    "Select": {
+     "cluster_by": [],
+     "connect_by": [],
+     "distinct": null,
+     "distribute_by": [],
+     "exclude": null,
+     "flavor": "Standard",
+     "from": [
+      {
+       "joins": [],
+       "relation": {
+        "Table": {
+         "alias": {
+          "at": null,
+          "columns": [],
+          "explicit": true,
+          "name": {
+           "quote_style": "\"",
+           "value": "a"
+          }
+         },
+         "args": null,
+         "index_hints": [],
+         "json_path": null,
+         "name": [
+          {
+           "Identifier": {
+            "quote_style": "\"",
+            "value": "Odd Schema"
+           }
+          },
+          {
+           "Identifier": {
+            "quote_style": "\"",
+            "value": "Weird Table"
+           }
+          }
+         ],
+         "partitions": [],
+         "sample": null,
+         "version": null,
+         "with_hints": [],
+         "with_ordinality": false
+        }
+       }
+      }
+     ],
+     "group_by": {
+      "Expressions": [
+       [],
+       []
+      ]
+     },
+     "having": null,
+     "into": null,
+     "lateral_views": [],
+     "named_window": [],
+     "optimizer_hints": [],
+     "prewhere": null,
+     "projection": [
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "id"
+        },
+        "expr": {
+         "BinaryOp": {
+          "left": {
+           "Value": {
+            "value": {
+             "SingleQuotedString": "1:w:"
+            }
+           }
+          },
+          "op": "StringConcat",
+          "right": {
+           "Cast": {
+            "data_type": {
+             "Varchar": null
+            },
+            "expr": {
+             "CompoundIdentifier": [
+              {
+               "quote_style": "\"",
+               "value": "a"
+              },
+              {
+               "quote_style": "\"",
+               "value": "Key Col"
+              }
+             ]
+            },
+            "format": null,
+            "kind": "Cast"
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
+     "qualify": null,
+     "select_modifiers": null,
+     "select_token": {
+      "token": {
+       "Word": {
+        "keyword": "SELECT",
+        "quote_style": null,
+        "value": "SELECT"
+       }
+      }
+     },
+     "selection": null,
+     "sort_by": [],
+     "top": null,
+     "top_before_distinct": false,
+     "value_table_mode": null,
+     "window_before_qualify": false
+    }
+   },
+   "fetch": null,
+   "for_clause": null,
+   "format_clause": null,
+   "limit_clause": null,
+   "locks": [],
+   "order_by": null,
+   "pipe_operators": [],
+   "settings": null,
+   "with": null
+  }
+ },
+ "IN and NOT IN: in a pattern, in MATCH ... WHERE, in RETURN and as an operand": {
+  "Query": {
+   "body": {
+    "Select": {
+     "cluster_by": [],
+     "connect_by": [],
+     "distinct": null,
+     "distribute_by": [],
+     "exclude": null,
+     "flavor": "Standard",
+     "from": [
+      {
+       "joins": [
+        {
+         "global": false,
+         "join_operator": {
+          "Inner": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "w"
+               },
+               {
+                "quote_style": null,
+                "value": "person_id"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "p"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Table": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "w"
+            }
+           },
+           "args": null,
+           "index_hints": [],
+           "json_path": null,
+           "name": [
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "db"
+             }
+            },
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "employment"
+             }
+            }
+           ],
+           "partitions": [],
+           "sample": null,
+           "version": null,
+           "with_hints": [],
+           "with_ordinality": false
+          }
+         }
+        },
+        {
+         "global": false,
+         "join_operator": {
+          "Inner": {
+           "On": {
+            "BinaryOp": {
+             "left": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "w"
+               },
+               {
+                "quote_style": null,
+                "value": "company_id"
+               }
+              ]
+             },
+             "op": "Eq",
+             "right": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "c"
+               },
+               {
+                "quote_style": null,
+                "value": "id"
+               }
+              ]
+             }
+            }
+           }
+          }
+         },
+         "relation": {
+          "Table": {
+           "alias": {
+            "at": null,
+            "columns": [],
+            "explicit": true,
+            "name": {
+             "quote_style": "\"",
+             "value": "c"
+            }
+           },
+           "args": null,
+           "index_hints": [],
+           "json_path": null,
+           "name": [
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "db"
+             }
+            },
+            {
+             "Identifier": {
+              "quote_style": null,
+              "value": "companies"
+             }
+            }
+           ],
+           "partitions": [],
+           "sample": null,
+           "version": null,
+           "with_hints": [],
+           "with_ordinality": false
+          }
+         }
+        }
+       ],
+       "relation": {
+        "Table": {
+         "alias": {
+          "at": null,
+          "columns": [],
+          "explicit": true,
+          "name": {
+           "quote_style": "\"",
+           "value": "p"
+          }
+         },
+         "args": null,
+         "index_hints": [],
+         "json_path": null,
+         "name": [
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "db"
+           }
+          },
+          {
+           "Identifier": {
+            "quote_style": null,
+            "value": "people"
+           }
+          }
+         ],
+         "partitions": [],
+         "sample": null,
+         "version": null,
+         "with_hints": [],
+         "with_ordinality": false
+        }
+       }
+      }
+     ],
+     "group_by": {
+      "Expressions": [
+       [],
+       []
+      ]
+     },
+     "having": null,
+     "into": null,
+     "lateral_views": [],
+     "named_window": [],
+     "optimizer_hints": [],
+     "prewhere": null,
+     "projection": [
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "name"
+        },
+        "expr": {
+         "CompoundIdentifier": [
+          {
+           "quote_style": "\"",
+           "value": "p"
+          },
+          {
+           "quote_style": null,
+           "value": "name"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "ExprWithAlias": {
+        "alias": {
+         "quote_style": "\"",
+         "value": "listed"
+        },
+        "expr": {
+         "BinaryOp": {
+          "left": {
+           "Nested": {
+            "InList": {
+             "expr": {
+              "CompoundIdentifier": [
+               {
+                "quote_style": "\"",
+                "value": "c"
+               },
+               {
+                "quote_style": null,
+                "value": "legal_name"
+               }
+              ]
+             },
+             "list": [
+              {
+               "Value": {
+                "value": {
+                 "SingleQuotedString": "x"
+                }
+               }
+              },
+              {
+               "BinaryOp": {
+                "left": {
+                 "CompoundIdentifier": [
+                  {
+                   "quote_style": "\"",
+                   "value": "p"
+                  },
+                  {
+                   "quote_style": null,
+                   "value": "name"
+                  }
+                 ]
+                },
+                "op": "StringConcat",
+                "right": {
+                 "Value": {
+                  "value": {
+                   "SingleQuotedString": "!"
+                  }
+                 }
+                }
+               }
+              }
+             ],
+             "negated": false
+            }
+           }
+          },
+          "op": "Eq",
+          "right": {
+           "Value": {
+            "value": {
+             "Boolean": true
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     ],
+     "qualify": null,
+     "select_modifiers": null,
+     "select_token": {
+      "token": {
+       "Word": {
+        "keyword": "SELECT",
+        "quote_style": null,
+        "value": "SELECT"
+       }
+      }
+     },
+     "selection": {
+      "BinaryOp": {
+       "left": {
+        "Nested": {
+         "InList": {
+          "expr": {
+           "CompoundIdentifier": [
+            {
+             "quote_style": "\"",
+             "value": "p"
+            },
+            {
+             "quote_style": null,
+             "value": "name"
+            }
+           ]
+          },
+          "list": [
+           {
+            "Value": {
+             "value": {
+              "SingleQuotedString": "a"
+             }
+            }
+           },
+           {
+            "Value": {
+             "value": {
+              "SingleQuotedString": "b"
+             }
+            }
+           }
+          ],
+          "negated": false
+         }
+        }
+       },
+       "op": "And",
+       "right": {
+        "Nested": {
+         "BinaryOp": {
+          "left": {
+           "Nested": {
+            "InList": {
+             "expr": {
+              "Nested": {
+               "BinaryOp": {
+                "left": {
+                 "CompoundIdentifier": [
+                  {
+                   "quote_style": "\"",
+                   "value": "p"
+                  },
+                  {
+                   "quote_style": null,
+                   "value": "age"
+                  }
+                 ]
+                },
+                "op": "Plus",
+                "right": {
+                 "Value": {
+                  "value": {
+                   "Number": [
+                    "1",
+                    false
+                   ]
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "list": [
+              {
+               "Value": {
+                "value": {
+                 "Number": [
+                  "30",
+                  false
+                 ]
+                }
+               }
+              },
+              {
+               "CompoundIdentifier": [
+                {
+                 "quote_style": "\"",
+                 "value": "c"
+                },
+                {
+                 "quote_style": null,
+                 "value": "id"
+                }
+               ]
+              }
+             ],
+             "negated": true
+            }
+           }
+          },
+          "op": "And",
+          "right": {
+           "Nested": {
+            "UnaryOp": {
+             "expr": {
+              "Nested": {
+               "InList": {
+                "expr": {
+                 "CompoundIdentifier": [
+                  {
+                   "quote_style": "\"",
+                   "value": "w"
+                  },
+                  {
+                   "quote_style": null,
+                   "value": "since"
+                  }
+                 ]
+                },
+                "list": [
+                 {
+                  "Value": {
+                   "value": {
+                    "Number": [
+                     "2020",
+                     false
+                    ]
+                   }
+                  }
+                 }
+                ],
+                "negated": false
+               }
+              }
+             },
+             "op": "Not"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "sort_by": [],
+     "top": null,
+     "top_before_distinct": false,
+     "value_table_mode": null,
+     "window_before_qualify": false
+    }
+   },
+   "fetch": null,
+   "for_clause": null,
+   "format_clause": null,
+   "limit_clause": null,
+   "locks": [],
+   "order_by": null,
+   "pipe_operators": [],
+   "settings": null,
+   "with": null
+  }
+ },
  "OPTIONAL MATCH with a filter on the optional side": {
   "Query": {
    "body": {

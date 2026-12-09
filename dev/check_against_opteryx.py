@@ -127,6 +127,48 @@ CASES = [
         GROUP BY c.c_custkey ORDER BY spend DESC LIMIT 5""",
     ),
     (
+        "IN in a pattern's WHERE, NOT IN in MATCH ... WHERE, IN in RETURN",
+        ORG,
+        """USE org MATCH (e:Employee WHERE e.job IN ('CLERK', 'ANALYST'))-[:REPORTS_TO]->(m:Employee)
+        WHERE m.name NOT IN ['FORD', 'BLAKE'] RETURN e.name AS employee, m.job IN ('MANAGER') AS managed""",
+        """SELECT e.ename, m.job IN ('MANAGER') FROM testdata.org.emp e JOIN testdata.org.emp m ON e.mgr = m.empno
+        WHERE e.job IN ('CLERK', 'ANALYST') AND m.ename NOT IN ('FORD', 'BLAKE')""",
+    ),
+    (
+        "ELEMENT_ID of a vertex, a composite-key edge and a vertex",
+        TPCH,
+        """USE tpch MATCH (x:Supplier)-[s:SUPPLIES]->(p:Part) WHERE p.size = 15
+        RETURN ELEMENT_ID(x) AS sid, ELEMENT_ID(s) AS eid, ELEMENT_ID(p) AS pid""",
+        f"""SELECT '8:supplier:' || CAST(x.s_suppkey AS VARCHAR),
+        '8:supplies:' || CAST(LENGTH(CAST(s.ps_partkey AS VARCHAR)) AS VARCHAR) || ':' || CAST(s.ps_partkey AS VARCHAR)
+          || ':' || CAST(s.ps_suppkey AS VARCHAR),
+        '4:part:' || CAST(p.p_partkey AS VARCHAR)
+        FROM {T}supplier x JOIN {T}partsupp s ON s.ps_suppkey = x.s_suppkey JOIN {T}part p ON s.ps_partkey = p.p_partkey
+        WHERE p.p_size = 15""",
+    ),
+    (
+        "ELEMENT_ID is one id per edge row and per vertex",
+        ORG,
+        """USE org MATCH (e:Employee)-[r:REPORTS_TO]->(m:Employee)
+        RETURN COUNT(DISTINCT ELEMENT_ID(r)) AS edges, COUNT(DISTINCT ELEMENT_ID(m)) AS managers""",
+        """SELECT COUNT(*), COUNT(DISTINCT m.empno) FROM testdata.org.emp e JOIN testdata.org.emp m ON e.mgr = m.empno""",
+    ),
+    (
+        "ELEMENT_ID: a vertex and an edge over the same table never share an id",
+        ORG,
+        """USE org MATCH (e:Employee)-[r:REPORTS_TO]->(m:Employee) WHERE ELEMENT_ID(e) = ELEMENT_ID(r)
+        RETURN COUNT(*) AS n""",
+        """SELECT COUNT(*) FROM testdata.org.emp WHERE empno <> empno""",
+    ),
+    (
+        "ELEMENT_ID of an OPTIONAL MATCH element is NULL where it matched nothing",
+        TPCH,
+        """USE tpch MATCH (c:Customer) OPTIONAL MATCH (c)-[:PLACED]->(o:`Order`)
+        RETURN COUNT(DISTINCT ELEMENT_ID(o)) AS ids, COUNT(ELEMENT_ID(o)) AS present, COUNT(*) AS rows""",
+        f"""SELECT COUNT(DISTINCT o.o_orderkey), COUNT(o.o_orderkey), COUNT(*)
+        FROM {T}customer c LEFT JOIN {T}orders o ON o.o_custkey = c.c_custkey""",
+    ),
+    (
         "quantified self-edge, 1 to 2 repeats: every walk is a row",
         ORG,
         """USE org MATCH (e:Employee)-[:REPORTS_TO]->{1,2}(b:Employee) RETURN e.name AS employee, b.name AS boss""",

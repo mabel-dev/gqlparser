@@ -139,6 +139,19 @@ CASES = [
         "WHERE (\"p\".name <> 'it''s') AND (\"p\".born < (CAST('2000-01-01' AS DATE) + INTERVAL '14' DAY))",
     ),
     Case(
+        "IN and NOT IN: in a pattern, in MATCH ... WHERE, in RETURN and as an operand",
+        PEOPLE,
+        "USE g MATCH (p:Person WHERE p.name IN ('a', 'b'))-[w:WORKS_AT]->(c:Company) "
+        "WHERE p.age + 1 NOT IN [30, c.id] AND NOT w.since IN (2020) "
+        "RETURN p.name, (c.name IN ('x', p.name || '!')) = TRUE AS listed",
+        'SELECT "p".name AS "name", ("c".legal_name IN (\'x\', "p".name || \'!\')) = TRUE AS "listed" '
+        'FROM db.people AS "p" '
+        'INNER JOIN db.employment AS "w" ON "w".person_id = "p".id '
+        'INNER JOIN db.companies AS "c" ON "w".company_id = "c".id '
+        "WHERE (\"p\".name IN ('a', 'b')) "
+        'AND ((("p".age + 1) NOT IN (30, "c".id)) AND (NOT ("w".since IN (2020))))',
+    ),
+    Case(
         "quantified edge: one derived table of the chains of 1 and 2 repeats",
         PEOPLE,
         "USE g MATCH (a:Person)-[:KNOWS]->{1,2}(b:Person) WHERE a.name = 'x' RETURN b.name AS reached",
@@ -182,5 +195,43 @@ CASES = [
         "USE `My Graph` MATCH (a:Thing), (b:Thing) WHERE a.value = b.value RETURN a.key AS k",
         'SELECT "a"."Key Col" AS "k" FROM "Odd Schema"."Weird Table" AS "a" '
         'CROSS JOIN "Odd Schema"."Weird Table" AS "b" WHERE "a"."Value" = "b"."Value"',
+    ),
+    Case(
+        "ELEMENT_ID of a vertex and of an edge: the element name, then its key",
+        PEOPLE,
+        "USE g MATCH (p:Person)-[w:WORKS_AT]->(c:Company) RETURN ELEMENT_ID(p) AS pid, ELEMENT_ID(w) AS wid",
+        'SELECT \'6:people:\' || CAST("p".id AS VARCHAR) AS "pid", '
+        "(((('10:employment:' || CAST(LENGTH(CAST(\"w\".person_id AS VARCHAR)) AS VARCHAR)) || ':') "
+        '|| CAST("w".person_id AS VARCHAR)) || \':\') || CAST("w".company_id AS VARCHAR) AS "wid" '
+        'FROM db.people AS "p" '
+        'INNER JOIN db.employment AS "w" ON "w".person_id = "p".id '
+        'INNER JOIN db.companies AS "c" ON "w".company_id = "c".id',
+    ),
+    Case(
+        "ELEMENT_ID of an edge over its vertex table, compared in WHERE",
+        PEOPLE,
+        "USE g MATCH (p:Person)-[m:MANAGED_BY]->(b:Person) WHERE ELEMENT_ID(p) <> ELEMENT_ID(b) "
+        "RETURN ELEMENT_ID(m) AS mid",
+        'SELECT \'7:managed:\' || CAST("m".id AS VARCHAR) AS "mid" '
+        'FROM db.people AS "p" '
+        'INNER JOIN db.people AS "m" ON "m".id = "p".id '
+        'INNER JOIN db.people AS "b" ON "m".manager_id = "b".id '
+        "WHERE ('6:people:' || CAST(\"p\".id AS VARCHAR)) <> ('6:people:' || CAST(\"b\".id AS VARCHAR))",
+    ),
+    Case(
+        "ELEMENT_ID of an element from OPTIONAL MATCH reads its projected key",
+        PEOPLE,
+        "USE g MATCH (p:Person) OPTIONAL MATCH (p)-[w:WORKS_AT]->(c:Company) RETURN ELEMENT_ID(c) AS cid",
+        'SELECT \'9:companies:\' || CAST("$o1"."$c5" AS VARCHAR) AS "cid" FROM db.people AS "p" '
+        'LEFT JOIN (SELECT "p".id AS "$c1", "w".person_id AS "$c2", "w".company_id AS "$c3", '
+        '"w".since AS "$c4", "c".id AS "$c5", "c".legal_name AS "$c6" FROM db.people AS "p" '
+        'INNER JOIN db.employment AS "w" ON "w".person_id = "p".id '
+        'INNER JOIN db.companies AS "c" ON "w".company_id = "c".id) AS "$o1" ON "$o1"."$c1" = "p".id',
+    ),
+    Case(
+        "ELEMENT_ID with a quoted element and key column",
+        ODD,
+        "USE `My Graph` MATCH (a:Thing) RETURN ELEMENT_ID(a) AS id",
+        'SELECT \'1:w:\' || CAST("a"."Key Col" AS VARCHAR) AS "id" FROM "Odd Schema"."Weird Table" AS "a"',
     ),
 ]

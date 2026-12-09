@@ -149,6 +149,17 @@ class IsNull:
 
 
 @dataclass(frozen=True, slots=True)
+class InList:
+    """`operand IN (items)`, or `operand NOT IN (items)` when `negated`. `items` is never
+    empty. GQL's list form `operand IN [items]` reads as the same node."""
+
+    operand: Expression
+    items: tuple[Expression, ...]
+    negated: bool
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
 class FunctionCall:
     """`name(arguments)`. `name` is as written; the parser does not check it
     against GQL's built-in functions, and allows `DISTINCT` on any call."""
@@ -200,6 +211,7 @@ Expression = (
     | UnaryOperation
     | BinaryOperation
     | IsNull
+    | InList
     | FunctionCall
     | CountStar
     | Case

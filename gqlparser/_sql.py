@@ -14,7 +14,7 @@ SQLPARSER_FORMAT = "0.63"
 # Expressions whose rendering has no brackets of its own. Every one used as an
 # operand is wrapped in Nested, so the SQL never depends on the target engine's
 # operator precedence (which differs between engines, and from GQL's).
-_COMPOUND = frozenset({"BinaryOp", "UnaryOp", "IsNull", "IsNotNull"})
+_COMPOUND = frozenset({"BinaryOp", "UnaryOp", "IsNull", "IsNotNull", "InList"})
 
 
 def span(at: Span) -> dict:
@@ -66,6 +66,13 @@ def cast_string(text: str, data_type, at: Span) -> dict:
     }
 
 
+def cast_varchar(expression: dict) -> dict:
+    """`CAST(expression AS VARCHAR)`."""
+    return {
+        "Cast": {"kind": "Cast", "expr": expression, "data_type": {"Varchar": None}, "format": None}
+    }
+
+
 def interval(amount: str, field: str, at: Span) -> dict:
     return {
         "Interval": {
@@ -97,6 +104,10 @@ def unary(operator: str, operand: dict) -> dict:
 
 def is_null(operand: dict, negated: bool) -> dict:
     return {"IsNotNull" if negated else "IsNull": nest(operand)}
+
+
+def in_list(operand: dict, items: list[dict], negated: bool) -> dict:
+    return {"InList": {"expr": nest(operand), "list": items, "negated": negated}}
 
 
 def function(name: dict, arguments: list[dict] | None, distinct: bool = False) -> dict:

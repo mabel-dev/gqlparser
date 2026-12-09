@@ -17,7 +17,7 @@ from gqlparser.lexer import tokenize
 
 # Words with a meaning inside expressions: never read as a variable or alias name.
 _EXPRESSION_KEYWORDS = frozenset(
-    {"AND", "OR", "XOR", "NOT", "IS", "NULL", "TRUE", "FALSE", "UNKNOWN", "CASE", "WHEN",
+    {"AND", "OR", "XOR", "NOT", "IS", "IN", "NULL", "TRUE", "FALSE", "UNKNOWN", "CASE", "WHEN",
      "THEN", "ELSE", "END", "DISTINCT", "ALL", "AS", "EXISTS", "WHERE"}
 )  # fmt: skip
 _TEMPORAL_LITERAL_TYPES = frozenset({"DATE", "TIME", "DATETIME", "TIMESTAMP", "DURATION"})
@@ -34,6 +34,7 @@ _PATH_PREFIXES_NOT_SUPPORTED = frozenset(
 )
 _MATCH_MODES_NOT_SUPPORTED = frozenset({"DIFFERENT", "REPEATABLE"})
 _COMPARISON_OPERATORS = frozenset({"=", "<>", "<", "<=", ">", ">="})
+_LIST_CLOSERS = {"(": ")", "[": "]"}
 _QUANTIFIER_STARTS = frozenset({"{", "*", "+", "?"})
 _NAME_KINDS = frozenset({TokenKind.WORD, TokenKind.ACCENT_QUOTED, TokenKind.DOUBLE_QUOTED})
 # Each nested expression costs ~18 Python frames (one per precedence level), so refuse
@@ -465,6 +466,8 @@ class _Parser:
         left = self.concatenation()
         if self.is_word("IS"):
             return self.is_predicate(left)
+        if self.at_in():
+            return self.in_predicate(left)
         if self.is_punct("!") and self.is_punct("=", 1):
             self.unsupported("`!=` is not supported yet; write `<>`")
         operator = self.peek()
@@ -476,8 +479,12 @@ class _Parser:
         self.advance()
         right = self.concatenation()
         following = self.peek()
-        if self.is_word("IS") or (
-            following.kind is TokenKind.PUNCTUATION and following.value in _COMPARISON_OPERATORS
+        if (
+            self.is_word("IS")
+            or self.at_in()
+            or (
+                following.kind is TokenKind.PUNCTUATION and following.value in _COMPARISON_OPERATORS
+            )
         ):
             self.unsupported("chained comparisons are not supported yet; add parentheses")
         return ast.BinaryOperation(operator.value, left, right, self.span_from(left.span))
@@ -492,6 +499,30 @@ class _Parser:
             not_ = "NOT " if negated else ""
             self.unsupported(f"`IS {not_}{token.value.upper()}` is not supported yet")
         self.syntax(f"expected `NULL` after `IS`, found {_found(token)}")
+
+    def at_in(self) -> bool:
+        return self.is_word("IN") or (self.is_word("NOT") and self.is_word("IN", 1))
+
+    def in_predicate(self, operand: ast.Expression) -> ast.Expression:
+        """`IN (a, b)`, and GQL's list form `IN [a, b]`: both are the same test."""
+        negated = self.accept_word("NOT") is not None
+        self.advance()  # IN
+        opening = self.peek()
+        if opening.kind is not TokenKind.PUNCTUATION or opening.value not in _LIST_CLOSERS:
+            self.unsupported(
+                "`IN` with anything but a written list is not supported yet; write `IN (a, b, ...)`"
+            )
+        self.advance()
+        closer = _LIST_CLOSERS[opening.value]
+        if self.is_punct(closer):
+            self.unsupported("an empty `IN` list is not supported yet", opening)
+        if self.is_word("SELECT") or self.is_word("MATCH"):
+            self.unsupported("`IN` with a subquery is not supported yet")
+        items = [self.expression()]
+        while self.accept_punct(","):
+            items.append(self.expression())
+        self.expect_punct(closer, " to close the `IN` list")
+        return ast.InList(operand, tuple(items), negated, self.span_from(operand.span))
 
     def concatenation(self) -> ast.Expression:
         return self.punct_level(("||",), self.additive)

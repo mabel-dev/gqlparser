@@ -749,7 +749,7 @@ class _Lowering:
             self.binding_for(e, scope, outer)  # raises when it isn't an element variable
             raise GqlNotSupportedError(
                 f"using the element variable `{e.name}` as a value is not supported yet; "
-                "use one of its properties",
+                f"use one of its properties, or ELEMENT_ID({e.name}) to identify it",
                 at.line,
                 at.column,
             )
@@ -765,6 +765,12 @@ class _Lowering:
             )
         if kind is ast.IsNull:
             return _sql.is_null(self.expression(e.operand, scope, outer), e.negated)
+        if kind is ast.InList:
+            return _sql.in_list(
+                self.expression(e.operand, scope, outer),
+                [self.expression(item, scope, outer) for item in e.items],
+                e.negated,
+            )
         if (
             kind is ast.IntegerLiteral
             or kind is ast.ExactNumberLiteral
@@ -787,6 +793,8 @@ class _Lowering:
             return _sql.function(_sql.ident(e.name, False, at), None)
         if kind is ast.CountStar:
             return _sql.count_star(_sql.ident("COUNT", False, at))
+        if kind is ast.FunctionCall and e.name.upper() == "ELEMENT_ID":
+            return self.element_id(e, scope, outer)
         if kind is ast.FunctionCall:
             name = _RENAMED_FUNCTIONS.get(e.name.upper(), e.name)
             arguments = [self.expression(a, scope, outer) for a in e.arguments]
@@ -807,6 +815,42 @@ class _Lowering:
         raise AssertionError(
             f"no lowering for {kind.__name__}"
         )  # every parser node is handled above
+
+    def element_id(self, e: ast.FunctionCall, scope: dict, outer: dict | None) -> dict:
+        """`ELEMENT_ID(v)`: a string that identifies the element `v` is bound to.
+
+        It is built from the element table's name and the values of its KEY
+        columns, so it is the same wherever the element is matched, and two
+        elements of one graph never share it: element names are unique in a
+        graph, which separates a vertex from an edge over the same table and
+        one label's vertex tables from each other. A NULL key gives NULL, the
+        id of an OPTIONAL MATCH element that matched nothing.
+
+        The encoding is `<n>:<element name>:` then, for each key column but the
+        last, `<n>:<value>:`, then the last value, where `<n>` is the length of
+        what follows it (the engine's LENGTH). The lengths are what make it
+        unambiguous for names and values that contain `:`. The format is not
+        API: compare ids, don't parse them."""
+        at = e.span
+        if e.distinct or len(e.arguments) != 1 or type(e.arguments[0]) is not ast.Variable:
+            raise GqlSemanticError(
+                "ELEMENT_ID takes one element variable, as in ELEMENT_ID(p)",
+                at.line,
+                at.column,
+            )
+        binding = self.binding_for(e.arguments[0], scope, outer)
+        element = binding.element
+        name = element.name
+        result = _sql.string(f"{len(name.encode())}:{name}:", at)
+        *leading, last = element.key
+        for column in leading:
+            value = _sql.cast_varchar(_column(binding, column, at))
+            length = _sql.cast_varchar(_sql.function(_sql.ident("LENGTH", False, at), [value]))
+            result = _sql.binary(result, "StringConcat", length)
+            result = _sql.binary(result, "StringConcat", _sql.string(":", at))
+            result = _sql.binary(result, "StringConcat", value)
+            result = _sql.binary(result, "StringConcat", _sql.string(":", at))
+        return _sql.binary(result, "StringConcat", _sql.cast_varchar(_column(binding, last, at)))
 
     def duration(self, e: ast.TemporalLiteral) -> dict:
         match = _DURATION.match(e.value)
@@ -838,6 +882,8 @@ def _has_aggregate(e) -> bool:
         return _has_aggregate(e.left) or _has_aggregate(e.right)
     if kind is ast.UnaryOperation or kind is ast.IsNull:
         return _has_aggregate(e.operand)
+    if kind is ast.InList:
+        return _has_aggregate(e.operand) or any(_has_aggregate(item) for item in e.items)
     if kind is ast.Case:
         parts = [e.operand, e.else_result]
         for w in e.when_clauses:

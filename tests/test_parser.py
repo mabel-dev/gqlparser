@@ -34,6 +34,9 @@ def fmt(e):
         return "NULL"
     if name == "IsNull":
         return f"({fmt(e.operand)} IS {'NOT ' if e.negated else ''}NULL)"
+    if name == "InList":
+        items = ", ".join(fmt(item) for item in e.items)
+        return f"({fmt(e.operand)} {'NOT ' if e.negated else ''}IN ({items}))"
     if name == "Parameter":
         return f"${e.name}"
     if name == "FunctionCall":
@@ -249,6 +252,14 @@ def test_order_by_several_keys():
         ("a IS NULL", "(a IS NULL)"),
         ("a.x + 1 IS NOT NULL", "((+ a.x I:1) IS NOT NULL)"),
         ("NOT a IS NULL", "(NOT (a IS NULL))"),
+        ("a IN (1, 'x')", "(a IN (I:1, 'x'))"),
+        ("a NOT IN (1)", "(a NOT IN (I:1))"),
+        ("a in [1, 2]", "(a IN (I:1, I:2))"),
+        ("a NOT IN [b]", "(a NOT IN (b))"),
+        ("a.x + 1 IN (b || c, $p)", "((+ a.x I:1) IN ((|| b c), $p))"),
+        ("NOT a IN (1) AND b", "(AND (NOT (a IN (I:1))) b)"),
+        ("a IN (b IN (1), c OR d)", "(a IN ((b IN (I:1)), (OR c d)))"),
+        ("(a IN (1)) = b", "(= (a IN (I:1)) b)"),
         ("a <= b", "(<= a b)"),
         ("a >= b", "(>= a b)"),
     ],
@@ -319,6 +330,19 @@ def test_case(text, expected):
     assert expr(text) == expected
 
 
+def test_in_list_node_and_span():
+    text = "MATCH (p:Person WHERE p.name NOT IN ('a', 'b')) MATCH (q) WHERE q.x IN (1) RETURN p"
+    query = parse(text)
+    first = query.match_statements[0].paths[0].elements[0].where
+    assert type(first) is ast.InList
+    assert first.negated
+    assert [item.value for item in first.items] == ["a", "b"]
+    assert text[first.span.start : first.span.end] == "p.name NOT IN ('a', 'b')"
+    second = query.match_statements[1].where
+    assert not second.negated
+    assert text[second.span.start : second.span.end] == "q.x IN (1)"
+
+
 def test_accent_quoted_variable_in_expression():
     assert expr("`weird name`.x") == "weird name.x"
 
@@ -377,6 +401,14 @@ def test_binary_operation_span_covers_both_operands():
         ("MATCH (a) RETURN a LIMIT 1 OFFSET 2", "`OFFSET` after `LIMIT`"),
         ("MATCH (a) RETURN a <> b = c AS x", "chained comparisons"),
         ("MATCH (a) RETURN a = b IS NULL AS x", "chained comparisons"),
+        ("MATCH (a) RETURN a = b IN (1) AS x", "chained comparisons"),
+        ("MATCH (a) RETURN a = b NOT IN (1) AS x", "chained comparisons"),
+        ("MATCH (a) RETURN a IN () AS x", "an empty `IN` list"),
+        ("MATCH (a) RETURN a NOT IN [] AS x", "an empty `IN` list"),
+        ("MATCH (a) RETURN a IN (SELECT 1) AS x", "`IN` with a subquery"),
+        ("MATCH (a) RETURN a IN (MATCH (b) RETURN b.x) AS x", "`IN` with a subquery"),
+        ("MATCH (a) RETURN a IN $values AS x", "`IN` with anything but a written list"),
+        ("MATCH (a) RETURN a IN b.tags AS x", "`IN` with anything but a written list"),
         ("MATCH (a) RETURN a != b AS x", "`!=`"),
         ("MATCH (a) RETURN a IS TRUE AS x", "`IS TRUE`"),
         ("MATCH (a) RETURN a IS NOT LABELED A AS x", "`IS NOT LABELED`"),
@@ -436,6 +468,9 @@ def test_not_supported_points_at_the_construct():
         ("MATCH (a)", "expected `MATCH` or `RETURN`, found the end of the query", (1, 10)),
         ("MATCH a RETURN a", "expected `(` to start a node pattern, found `a`", (1, 7)),
         ("MATCH (a RETURN a", "expected `)` to close the node pattern, found `RETURN`", (1, 10)),
+        ("MATCH (a) RETURN a IN (1 AS x", "expected `)` to close the `IN` list, found `AS`", (1, 26)),
+        ("MATCH (a) RETURN a IN [1) AS x", "expected `]` to close the `IN` list, found `)`", (1, 25)),
+        ("MATCH (a) RETURN IN (1) AS x", "expected an expression, found `IN`", (1, 18)),
         ("MATCH (a)-[e(b) RETURN a", "expected `]` to close the edge pattern, found `(`", (1, 13)),
         ("MATCH (a)-[e]>(b) RETURN a", "expected `]->` to close the edge pattern, found `>`", (1, 14)),
         ("MATCH (a)<-[e]>(b) RETURN a", "expected `]-` to close the edge pattern, found `>`", (1, 15)),

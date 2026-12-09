@@ -189,8 +189,8 @@ naming the construct:
 | `ORDER BY expr [ASC \| ASCENDING \| DESC \| DESCENDING], ...` | 0.0.1 |
 | `OFFSET n` (or `SKIP n`), then `LIMIT n`, where `n` is a whole number or a `$parameter` | 0.0.1 |
 
-**Expressions** (precedence lowest first: `OR`, `XOR`, `AND`, `NOT`, comparison and
-`IS [NOT] NULL`, `\|\|`, `+ -`, `* / %`, unary `+ -`, property access)
+**Expressions** (precedence lowest first: `OR`, `XOR`, `AND`, `NOT`, comparison,
+`IS [NOT] NULL` and `[NOT] IN`, `\|\|`, `+ -`, `* / %`, unary `+ -`, property access)
 
 | Construct | Since |
 |---|---|
@@ -199,8 +199,10 @@ naming the construct:
 | `CURRENT_DATE`, `CURRENT_TIME`, `CURRENT_TIMESTAMP` | 0.0.1 |
 | `$parameters`, variables (including `` `quoted` `` ones), `v.property` | 0.0.1 |
 | `OR XOR AND NOT`, `= <> < <= > >=`, `IS [NOT] NULL`, `\|\| + - * / %`, unary `+ -` | 0.0.1 |
+| `expr [NOT] IN (expr, ...)`, and GQL's list form `expr [NOT] IN [expr, ...]` | Unreleased |
 | function calls `name([DISTINCT \| ALL] args)` and `COUNT(*)` | 0.0.1 |
 | simple and searched `CASE ... END` | 0.0.1 |
+| `ELEMENT_ID(v)`: a string identifying the vertex or edge `v` is bound to, from its element table and `KEY` values | Unreleased |
 
 **Not supported yet.** Each raises `GqlNotSupportedError` naming the construct:
 - **edges:** abbreviated edges (`->`, `<-`, `-`), any-direction edges
@@ -220,7 +222,9 @@ naming the construct:
 - **RETURN:** `RETURN *`, `GROUP BY ()`, `NULLS FIRST` / `NULLS LAST`, and
   `OFFSET` after `LIMIT`;
 - **expressions:** chained comparisons (`a < b < c`), `!=` (write `<>`),
-  `IS TRUE` and the other `IS` predicates, list and record literals,
+  `IS TRUE` and the other `IS` predicates, list and record literals (a
+  list is read only after `IN`), an empty `IN` list, `IN` with a subquery or
+  with anything but a written list (`IN $values`),
   double-quoted text (ambiguous: a string or a name), `UNKNOWN`, `EXISTS`,
   comparisons and several values in a simple `CASE` `WHEN`, and expressions
   nested more than 32 deep.
@@ -230,7 +234,8 @@ naming the construct:
 - **`OPTIONAL MATCH`:** as the first statement; one that shares no variable
   with earlier statements; or one whose `WHERE` refers to a variable its own
   pattern doesn't mention;
-- **element variables as values:** `RETURN p`, `COUNT(p)`, `GROUP BY p`;
+- **element variables as values:** `RETURN p`, `COUNT(p)`, `GROUP BY p` (use a
+  property, or `ELEMENT_ID(p)` to identify the element);
   property access on anything but an element variable (`p.a.b`);
 - **RETURN:** an item that isn't a property and has no `AS`; aggregates mixed
   with other items without `GROUP BY`;

@@ -116,6 +116,11 @@ def test_lowering_is_repeatable_and_returns_fresh_trees():
         ("USE g MATCH (p:Person) WHERE q.age > 1 RETURN p.name", "`q` is not a variable here"),
         ("USE g MATCH (p:Person) RETURN p.name AS n GROUP BY m", "`GROUP BY m` names no RETURN item"),
         ("USE g MATCH (p:Person) RETURN p.name, p.age AS name", "two RETURN items are both named `name`"),
+        ("USE g MATCH (p:Person) RETURN ELEMENT_ID() AS i", "ELEMENT_ID takes one element variable"),
+        ("USE g MATCH (p:Person) RETURN ELEMENT_ID(p, p) AS i", "ELEMENT_ID takes one element variable"),
+        ("USE g MATCH (p:Person) RETURN ELEMENT_ID(p.name) AS i", "ELEMENT_ID takes one element variable"),
+        ("USE g MATCH (p:Person) RETURN ELEMENT_ID(DISTINCT p) AS i", "ELEMENT_ID takes one element variable"),
+        ("USE g MATCH (p:Person) RETURN ELEMENT_ID(q) AS i", "`q` is not a variable here"),
     ],
 )  # fmt: skip
 def test_semantic_errors(gql, message):
@@ -200,7 +205,9 @@ def test_wrong_way_edge_points_at_the_edge():
         ("USE g MATCH (p:Person) OPTIONAL MATCH (c:Company) RETURN p.name", "shares no variable"),
         ("USE g MATCH (p:Person), (q:Person) OPTIONAL MATCH (p)-[:KNOWS]->(r) WHERE r.age > q.age RETURN p.name",
          "refers to `q`, which its own pattern doesn't mention"),
-        ("USE g MATCH (p:Person) RETURN p", "using the element variable `p` as a value"),
+        ("USE g MATCH (p:Person) RETURN p", "or ELEMENT_ID(p) to identify it"),
+        ("USE g MATCH (a:Person)-[k:KNOWS]->{1,2}(b:Person) RETURN ELEMENT_ID(k) AS i",
+         "`k` is a quantified edge"),
         ("USE g MATCH (p:Person) RETURN COUNT(p) AS n", "using the element variable `p` as a value"),
         ("USE g MATCH (p:Person) RETURN p.age + 1", "isn't a property needs `AS name`"),
         ("USE g MATCH (p:Person) RETURN p.name AS n, COUNT(*) AS c", "mixes aggregates"),
@@ -208,6 +215,8 @@ def test_wrong_way_edge_points_at_the_edge():
         ("USE g MATCH (p:Person) RETURN p.name.first AS f", "property access on anything but an element variable"),
         ("USE g MATCH (p:Person) WHERE p.born < CURRENT_DATE + DURATION 'P1Y2M' RETURN p.name", "the duration 'P1Y2M'"),
         ("USE g MATCH (`$x`:Person) RETURN `$x`.name AS n", "variable names starting with `$`"),
+        ("USE g MATCH (p:Person) RETURN p.name IN ('a') AS x, COUNT(*) IN (1) AS c", "mixes aggregates"),
+        ("USE g MATCH (p:Person) WHERE p.name IN ('a', p) RETURN p.name", "using the element variable `p` as a value"),
     ],
 )  # fmt: skip
 def test_not_supported(gql, message):
